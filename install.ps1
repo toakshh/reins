@@ -1,6 +1,6 @@
 # Installs Reins for the person who runs it. No administrator rights are needed.
 #
-#   irm https://cdn.jsdelivr.net/gh/toakshh/reins@main/install.ps1 | iex
+#   irm https://raw.githubusercontent.com/toakshh/reins/main/install.ps1 | iex
 #
 # Optional, set before running it:
 #   $env:REINS_INSTALL_DIR   another folder than %LOCALAPPDATA%\Programs\Reins
@@ -11,8 +11,7 @@
     $ErrorActionPreference = 'Stop'
     $ProgressPreference = 'SilentlyContinue'
     [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
-    $npm = 'https://registry.npmjs.org/reins-windows-x64/latest'
-    $github = 'https://github.com/toakshh/reins/releases/latest/download'
+    $download = 'https://github.com/toakshh/reins/releases/latest/download'
     $dir = if ($env:REINS_INSTALL_DIR) { [IO.Path]::GetFullPath($env:REINS_INSTALL_DIR) } else { Join-Path $env:LOCALAPPDATA 'Programs\Reins' }
     $portable = $env:REINS_PORTABLE -eq '1'
 
@@ -20,61 +19,48 @@
         throw 'Reins needs a 64-bit Windows 10 (version 1809) or newer.'
     }
 
-    function Get-Download([string]$from, [string]$to, [switch]$show) {
-        # Goes on where a broken connection stopped. Three failures in a row without any new data are reported.
-        $show = $show -and -not [Console]::IsOutputRedirected
-        $failed = 0
-        while ($true) {
-            $have = if (Test-Path -LiteralPath $to) { (Get-Item -LiteralPath $to).Length } else { 0 }
-            $done = $have
-            $answer = $file = $null
-            try {
-                $ask = [Net.HttpWebRequest]::Create($from)
-                $ask.UserAgent = 'reins-installer'
-                $ask.Timeout = 30000
-                $ask.ReadWriteTimeout = 30000
-                if ($have) { $ask.AddRange([long]$have) }
-                $answer = $ask.GetResponse()
-                # A server that does not know about ranges starts from the beginning.
-                if ([int]$answer.StatusCode -ne 206) { $done = 0 }
-                $all = if ($answer.ContentLength -ge 0) { $done + $answer.ContentLength } else { -1 }
-                $file = [IO.File]::Open($to, $(if ($done) { 'Append' } else { 'Create' }))
-                $body = $answer.GetResponseStream()
-                $buffer = New-Object byte[] 262144
-                $clock = [Diagnostics.Stopwatch]::StartNew()
-                $start = $done
-                $next = 0
-                while (($n = $body.Read($buffer, 0, $buffer.Length)) -gt 0) {
-                    $file.Write($buffer, 0, $n)
-                    $done += $n
-                    if ($show -and $all -gt 0 -and ($clock.ElapsedMilliseconds -ge $next -or $done -eq $all)) {
-                        $next = $clock.ElapsedMilliseconds + 250
-                        $speed = ($done - $start) / 1MB / [Math]::Max(0.1, $clock.Elapsed.TotalSeconds)
-                        Write-Host -NoNewline ("`r  {0,3:0}%   {1:0.0} of {2:0.0} MB   {3:0.00} MB/s   " -f (100 * $done / $all), ($done / 1MB), ($all / 1MB), $speed)
-                    }
-                }
-                if ($all -ge 0 -and $done -ne $all) { throw 'The connection was interrupted.' }
-                if ($show) { Write-Host '' }
-                return
-            } catch {
-                if ($done -gt $have) { $failed = 0 }
-                if (++$failed -ge 3) { if ($show) { Write-Host '' }; throw }
-                Start-Sleep -Seconds (2 * $failed)
-            } finally {
-                if ($file) { $file.Dispose() }
-                if ($answer) { $answer.Dispose() }
-            }
+    function Get-Download([string]$from, [string]$to) {
+        # A connection can fail for a moment. The third failure is reported as it is.
+        for ($try = 1; ; $try++) {
+            try { return Invoke-WebRequest -UseBasicParsing -Uri $from -OutFile $to }
+            catch { if ($try -eq 3) { throw }; Start-Sleep -Seconds (2 * $try) }
         }
     }
 
-    function Assert-Sha512([string]$path, [string]$want) {
-        $stream = [IO.File]::OpenRead($path)
-        $sha = [Security.Cryptography.SHA512]::Create()
-        try { $sum = 'sha512-' + [Convert]::ToBase64String($sha.ComputeHash($stream)) } finally { $stream.Dispose(); $sha.Dispose() }
-        if ($sum -cne $want) { throw 'it is not the file that was expected' }
+    # Not with Get-FileHash: Windows PowerShell does not find it when it was started from PowerShell 7.
+    function Get-Sum([string]$file, [string]$kind) {
+        $stream = [IO.File]::OpenRead($file)
+        $sha = [Security.Cryptography.HashAlgorithm]::Create($kind)
+        try { return [BitConverter]::ToString($sha.ComputeHash($stream)).Replace('-', '') } finally { $stream.Dispose(); $sha.Dispose() }
     }
 
-    $tar = Join-Path $env:SystemRoot 'System32\tar.exe'
+    # For the big file: shows how far it is, and goes on where it stopped, because a line can be slow or break off.
+    function Get-Package([string]$from, [string]$folder, [string]$name) {
+        $to = Join-Path $folder $name
+        $curl = Join-Path $env:SystemRoot 'System32\curl.exe'
+        if (-not (Test-Path -LiteralPath $curl)) { return Get-Download $from $to }
+        $show = if ($Host.Name -eq 'ConsoleHost' -and -not [Console]::IsErrorRedirected) { '--progress-bar' } else { '-sS' }
+        # From inside the folder, because older versions of curl do not understand every letter a folder can have.
+        Push-Location -LiteralPath $folder
+        try {
+            for ($still = 0; ; ) {
+                $had = if (Test-Path -LiteralPath $to) { (Get-Item -LiteralPath $to).Length } else { 0 }
+                & $curl -fL $show --connect-timeout 20 --speed-limit 1 --speed-time 60 -C - -o $name $from
+                if ($LASTEXITCODE -eq 0) { return }
+                # The server cannot go on from here.
+                if ($LASTEXITCODE -in 22, 33, 36) { Remove-Item -LiteralPath $to -Force -ErrorAction SilentlyContinue }
+                $has = if (Test-Path -LiteralPath $to) { (Get-Item -LiteralPath $to).Length } else { 0 }
+                $still = if ($has -gt $had) { 0 } else { $still + 1 }
+                if ($still -eq 4) { break }
+                Write-Host 'The connection broke off. Going on...'
+                Start-Sleep -Seconds (1 + $still)
+            }
+        } finally { Pop-Location }
+        if ($has) { throw 'The download broke off. Run the same command again, and it goes on where it stopped.' }
+        # Some networks need the settings of Windows, which curl does not use.
+        Get-Download $from $to
+    }
+
     $temp = Join-Path ([IO.Path]::GetTempPath()) ('reins-' + [Guid]::NewGuid().ToString('N'))
     $null = New-Item -ItemType Directory -Path $temp
     try {
@@ -82,26 +68,19 @@
         $zip = Join-Path $temp 'reins.zip'
         if ($env:REINS_PACKAGE) { Copy-Item -LiteralPath $env:REINS_PACKAGE -Destination $zip }
         else {
-            Write-Host 'Downloading Reins (about 40 MB)...'
-            try {
-                # npm sends it from a place near to the person. The package holds the same zip as the release.
-                $about = Join-Path $temp 'npm.json'
-                Get-Download $npm $about
-                $dist = (Get-Content -LiteralPath $about -Raw | ConvertFrom-Json).dist
-                $pack = Join-Path $temp 'npm.tgz'
-                Get-Download $dist.tarball $pack -show
-                Assert-Sha512 $pack $dist.integrity
-                & $tar -xzf $pack -C $temp --strip-components=1 package/reins-windows-x64.zip
-                if ($LASTEXITCODE) { throw 'it could not be unpacked' }
-                Move-Item -LiteralPath (Join-Path $temp 'reins-windows-x64.zip') -Destination $zip
-                Remove-Item -LiteralPath $pack
-            } catch {
-                Write-Host "npm did not work ($($_.Exception.Message)). Trying GitHub, which can be slower..."
-                Get-Download "$github/reins-windows-x64.zip" $zip -show
-                Get-Download "$github/reins-windows-x64.zip.sha256" "$zip.sha256"
-                $want = ((Get-Content -LiteralPath "$zip.sha256" -Raw).Trim() -split '\s+')[0]
-                if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -ne $want) { throw 'The download is damaged. Please try again.' }
-            }
+            Get-Download "$download/reins-windows-x64.zip.sha256" "$zip.sha256"
+            $want = ((Get-Content -LiteralPath "$zip.sha256" -Raw).Trim() -split '\s+')[0]
+            if ($want -notmatch '^[0-9a-f]{64}$') { throw 'The download is damaged. Please try again.' }
+            # What has arrived is kept under the sum of the whole, so that it is only ever continued with the same file.
+            $null = New-Item -ItemType Directory -Path $dir -Force
+            $name = "download-$($want.Substring(0, 16)).part"
+            $part = Join-Path $dir $name
+            Get-ChildItem -LiteralPath $dir -Filter 'download-*.part' -File | Where-Object { $_.Name -ne $name } | Remove-Item -Force -ErrorAction SilentlyContinue
+            if (Test-Path -LiteralPath $part) { Write-Host "Going on with the download of Reins, $([int]((Get-Item -LiteralPath $part).Length / 1MB)) of about 40 MB are here..." }
+            else { Write-Host 'Downloading Reins (about 40 MB)...' }
+            if (-not (Test-Path -LiteralPath $part) -or (Get-Sum $part SHA256) -ne $want) { Get-Package "$download/reins-windows-x64.zip" $dir $name }
+            if ((Get-Sum $part SHA256) -ne $want) { Remove-Item -LiteralPath $part -Force; throw 'The download is damaged. Please try again.' }
+            Move-Item -LiteralPath $part -Destination $zip
         }
         Write-Host 'Unpacking...'
         Add-Type -AssemblyName System.IO.Compression.FileSystem
@@ -115,10 +94,13 @@
             $sdk = (Get-Content -LiteralPath (Join-Path $new 'app\package.json') -Raw | ConvertFrom-Json).claudeAgentSdk
             $tgz = Join-Path $temp 'sdk.tgz'
             Get-Download $sdk.url $tgz
-            Assert-Sha512 $tgz $sdk.integrity
+            $stream = [IO.File]::OpenRead($tgz)
+            $sha = [Security.Cryptography.SHA512]::Create()
+            try { $sum = 'sha512-' + [Convert]::ToBase64String($sha.ComputeHash($stream)) } finally { $stream.Dispose(); $sha.Dispose() }
+            if ($sum -cne $sdk.integrity) { throw 'it is not the file that was expected' }
             $to = Join-Path $new 'app\node_modules\@anthropic-ai\claude-agent-sdk'
             $null = New-Item -ItemType Directory -Path $to -Force
-            & $tar -xzf $tgz -C $to --strip-components=1
+            & (Join-Path $env:SystemRoot 'System32\tar.exe') -xzf $tgz -C $to --strip-components=1
             if ($LASTEXITCODE) { throw 'it could not be unpacked' }
         } catch { Write-Warning "The Claude Agent SDK could not be added ($($_.Exception.Message)). Everything except work with an Anthropic API key runs without it." }
 

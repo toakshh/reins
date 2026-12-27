@@ -1,6 +1,6 @@
 # Reins
 
-Reins runs your AI agents for you, on your own Windows computer.
+Reins runs your AI agents for you, on your own Windows, Mac or Linux computer.
 You talk to one head agent.
 It plans the work, picks an agent or app for each part, runs parts at the same time, checks the results, and asks you before anything risky.
 You can watch every agent and sub-agent live, in the terminal or as a graph in a window, and read back later what each one did.
@@ -9,33 +9,47 @@ You can watch every agent and sub-agent live, in the terminal or as a graph in a
 
 ## Install
 
-You need a 64-bit Windows 10 (version 1809) or Windows 11.
 Nothing else has to be installed first, and no administrator rights are needed.
 
-Open PowerShell and run:
+**Windows** 10 (version 1809) or 11, 64-bit. Open PowerShell and run:
 
 ```powershell
-irm https://cdn.jsdelivr.net/gh/toakshh/reins@main/install.ps1 | iex
+irm https://raw.githubusercontent.com/toakshh/reins/main/install.ps1 | iex
+```
+
+**Mac** with macOS 13.5 or newer, Apple silicon or Intel. Open Terminal and run:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/toakshh/reins/main/install.sh | sh
+```
+
+**Linux** with glibc, such as Ubuntu, Debian, Fedora or Arch, on a 64-bit Intel, AMD or ARM processor. Open a terminal and run:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/toakshh/reins/main/install.sh | sh
 ```
 
 Then start it:
 
-```powershell
+```sh
 reins
 ```
 
-Or open the window, which is also in the Start menu:
+Or open the window, which is also in the Start menu, in the Applications folder of your home, or in the menu of your apps:
 
-```powershell
+```sh
 reins gui
 ```
 
-The download is about 40 MB.
-The installer puts Reins into `%LOCALAPPDATA%\Programs\Reins`, adds the `reins` command to your PATH and makes a Start menu entry.
-You can read [install.ps1](install.ps1) before you run it.
+The download is about 40 to 60 MB.
+If it breaks off, run the same command again and it goes on where it stopped.
+You can read [install.ps1](install.ps1) or [install.sh](install.sh) before you run it.
 
-The programs are not signed with a certificate yet.
-If Windows has Smart App Control switched on, it may refuse to start them.
+| System | Where Reins goes | Good to know |
+| --- | --- | --- |
+| Windows | `%LOCALAPPDATA%\Programs\Reins` | The programs are not signed with a certificate yet. If Smart App Control is switched on, Windows may refuse to start them |
+| Mac | `~/Library/Application Support/Reins`, and `Reins.app` in `~/Applications` | The app is not notarized by Apple. Installed with the command above it starts normally. After an update, macOS may ask for its permissions again |
+| Linux | `~/.local/share/reins`, and the command in `~/.local/bin` | The window needs WebKitGTK 4.1, which many desktops already have. Without it, `reins gui` uses your browser, and the installer tells you what to install |
 
 ## Connect your agents
 
@@ -77,24 +91,27 @@ Type `/connect phone` at any time, or open the Connect tab in the window.
 2. **Telegram.** The same, and you can also talk to the head agent from anywhere. You create your own bot, and only your chat can use it.
 3. **Dashboard over Wi-Fi.** The full dashboard in the phone's browser on the same network. Scan the code that is shown. The connection is not encrypted, so use it only on a network you trust.
 
-For the third, Windows may ask whether to allow Node.js on private networks.
+For the third, the firewall of your computer may ask whether to allow `node` on private networks.
 Without that, the phone cannot reach the computer.
 Notifications are held back while you are active in the terminal or window.
 `/connect phone off` ends all of it.
 
 ## Use it
 
-```powershell
+```sh
 reins
 ```
 
-This opens the control room.
-On the left is every agent at work, each with its sub-agents under it and what it is doing right now.
-On the right is the conversation with the head agent.
+![The terminal: three agents at work, each a coloured line that ends where you type](images/terminal.png)
 
-- Click an agent, or press Tab, to open it: what it does, and what it was given.
-- Esc goes back to the conversation. F3 is the board with all tasks, F4 the log.
-- Questions appear above the input line. Click an answer, press its number, or write your own.
+Every agent is a rein.
+It leaves the line of whoever started it, runs down beside the conversation while the agent works, and joins back when the work is done.
+All reins that are still out end in your hand: the line at the bottom, where you type.
+Just above it, each agent at work has a row with its number, what it is doing right now and how busy it is.
+
+- Click an agent, or press Tab, to open it: what it does, and what it was given. Alt+3 opens agent 3.
+- Esc or F2 goes back to the conversation. F3 or `/board` is the board: who worked when, and how busily. F4 or `/log` is the log.
+- A question comes as a bright slip above the line you type in, red when it needs special care. Click an answer, press its number, or write your own.
 - `/` shows every command.
 
 `reins --plain` is the same conversation as simple lines of text, for windows that cannot draw or for a screen reader.
@@ -104,8 +121,8 @@ New work goes into the `Reins` folder in your user folder, unless you name anoth
 
 | Command | What it does |
 | --- | --- |
-| `reins` | The control room: talk to the head agent and watch every agent |
-| `reins "fix the failing tests in D:\site"` | One request, then exit when it is finished |
+| `reins` | Talk to the head agent and watch every agent |
+| `reins "fix the failing tests in my shop project"` | One request, then exit when it is finished |
 | `reins gui` | Open the window with the live graph. Add `--browser` to use your browser instead |
 | `reins connect` | What is connected. `reins connect phone` and `reins connect claude` set it up |
 | `reins status` | Tasks and spending |
@@ -124,8 +141,6 @@ New work goes into the `Reins` folder in your user folder, unless you name anoth
 Inside the chat, `/help` lists the same shortcuts.
 Work continues in the background when you close the terminal.
 You can keep talking while a question is open: a longer line goes to the head agent, and the question keeps waiting.
-
-![The same work in the terminal](images/terminal.png)
 
 ## Watch it work
 
@@ -172,7 +187,7 @@ Opus gets a second look at it as soon as it is back.
 Reins notes how work goes when a skill is used.
 Trouble becomes a lesson, and from lessons it writes a better version, which is examined the same way.
 `/skill undo <name>` brings back the version before.
-Skills are plain files in `.reins\skills`.
+Skills are plain files in the `skills` folder of `.reins`.
 To choose another examiner or stop improvements, change `skills` in `config.json`.
 
 ## The log
@@ -195,12 +210,13 @@ Each entry also carries a seal that depends on all entries before it.
 | `full` | Do everything except what would wreck the computer |
 
 Risky means things like deleting, pushing, publishing, installing system-wide, sending, buying, touching files that hold secrets, or changing anything outside the project folder.
-`full` can only be turned on by someone at the computer: Windows itself asks, with Windows Hello if you have set it up and a plain question if not.
+`full` can only be turned on by someone at the computer.
+The system itself asks: Windows with Windows Hello if you have set it up and a plain question if not, a Mac with Touch ID or your password, and Linux with a question and your password.
 It ends when the harness restarts.
 No answer counts as no.
 
 Agents cannot change their own permissions, and cannot edit the files that enforce them.
-Password managers, Windows sign-in and administrator prompts, and the Claude app are off limits in every mode.
+Password managers, sign-in and administrator prompts of the system, and the Claude app are off limits in every mode.
 
 Your own rules come on top, for example:
 
@@ -268,8 +284,15 @@ To let it use your everyday Chrome, set `browser.mode` to `extension` in `config
 
 What a button really says on the page decides whether you are asked, not what the agent calls it.
 
-For Windows apps, Reins reads the controls of a window and works with them directly.
-It refuses new agents when memory or processor time is short, and queues the work instead.
+For other apps, Reins reads the controls of a window and works with them directly.
+
+| System | What app control needs |
+| --- | --- |
+| Windows | Nothing |
+| Mac | Your permission once, in System Settings, Privacy & Security, Accessibility. Pictures of a window need Screen & System Audio Recording as well. Reins tells you when it is time |
+| Linux | `python3-gi` and `gir1.2-atspi-2.0`, which most GNOME desktops already have. Under Wayland, no program may press keys or bring windows to the front for another, so there Reins can read, click and fill in fields, but not more |
+
+Reins starts no new agents when memory or processor time is short, and queues the work instead.
 
 ## The critic
 
@@ -292,11 +315,11 @@ Phone messages go through the service you chose for them.
 
 ## Update and remove
 
-```powershell
+```sh
 reins update
 ```
 
-```powershell
+```sh
 reins uninstall
 ```
 
@@ -308,21 +331,19 @@ Removing Reins leaves your settings, memory, skills and log in `.reins`.
 - Antigravity is stopped before every step by a hook in a folder that belongs to Reins, so your permission mode applies to it too. If a step ever runs without having asked, Reins ends that run. Your own Antigravity settings and plugins are not touched, and its plugins are not used.
 - The Claude app asks Reins before every step while it works on a job. Between jobs, the session follows the app's own rules. If hooks are switched off in the app, Reins notices and gives it no work.
 - The Antigravity IDE is different. Reins only opens it, and what happens in there is between you and it.
-- The log cannot be altered through Reins. A program that runs with your Windows rights could still damage the file itself. It cannot do that unseen: `/log check` finds it.
+- The log cannot be altered through Reins. A program that runs with your rights could still damage the file itself. It cannot do that unseen: `/log check` finds it.
 - A skill that was examined can still be wrong. The examiner reads and tries it, but a real job can bring something new.
-- Permission checks read each command before it runs. They catch what is written in the command, not what a script does once started. A script runs with your own Windows rights. Use `ask` mode for anything you do not trust.
+- Permission checks read each command before it runs. They catch what is written in the command, not what a script does once started. A script runs with your own rights. Use `ask` mode for anything you do not trust.
 - Tasks that run at the same time share one project folder. Each may only edit its own part, but a build or test in one can see half-finished files of another.
-- App control needs apps that expose their controls to Windows. Games and some custom interfaces do not.
-- Controlling apps works on Windows only.
+- App control needs apps that describe their controls to the system. Games and some custom interfaces do not.
 
 ## What is inside
 
-Reins contains Node.js and other free software. The licences are in `THIRD-PARTY-NOTICES.txt`, `NATIVE-NOTICES.txt` and `runtime\LICENSE` in the installed version.
+Reins contains Node.js and other free software. The licences are in `THIRD-PARTY-NOTICES.txt`, `NATIVE-NOTICES.txt` and `runtime/LICENSE` in the installed version.
 The installer fetches the Claude Agent SDK straight from Anthropic's package on npm, and its own terms apply to it.
 Reins is not made or endorsed by Anthropic, OpenAI or Google.
 
 You may download Reins and use it for free.
 No open source licence has been chosen yet, so the rights to its own code stay with its author.
 
-Linux and macOS versions are planned.
 Found a problem? Open an issue here, and leave out anything private from your log.
