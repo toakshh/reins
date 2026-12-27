@@ -14,7 +14,7 @@ Nothing else has to be installed first, and no administrator rights are needed.
 **Windows** 10 (version 1809) or 11, 64-bit. Open PowerShell and run:
 
 ```powershell
-irm https://raw.githubusercontent.com/toakshh/reins/main/install.ps1 | iex
+irm https://cdn.jsdelivr.net/gh/toakshh/reins@main/install.ps1 | iex
 ```
 
 **Mac** with macOS 13.5 or newer, Apple silicon or Intel. Open Terminal and run:
@@ -102,16 +102,15 @@ Notifications are held back while you are active in the terminal or window.
 reins
 ```
 
-![The terminal: three agents at work, each a coloured line that ends where you type](images/terminal.png)
+![The terminal: every agent on the left, the conversation on the right](images/terminal.png)
 
-Every agent is a rein.
-It leaves the line of whoever started it, runs down beside the conversation while the agent works, and joins back when the work is done.
-All reins that are still out end in your hand: the line at the bottom, where you type.
-Just above it, each agent at work has a row with its number, what it is doing right now and how busy it is.
+On the left is every agent at work, each with its sub-agents under it and what it is doing right now.
+On the right is the conversation, written like a script: who speaks stands in the margin, and you type the next line of it.
+The parts of a piece of work stand right below the words that announced it, and change in place while the agents work.
 
-- Click an agent, or press Tab, to open it: what it does, and what it was given. Alt+3 opens agent 3.
-- Esc or F2 goes back to the conversation. F3 or `/board` is the board: who worked when, and how busily. F4 or `/log` is the log.
-- A question comes as a bright slip above the line you type in, red when it needs special care. Click an answer, press its number, or write your own.
+- Click an agent, or press Tab, to open it: what it does, and what it was given. Alt+3 opens agent A3.
+- Esc or F2 goes back to the conversation. F3 or `/board` is the board with every agent, F4 or `/log` the log.
+- A question appears above the line you type in, red when it needs special care. Click an answer, press its number, or write your own.
 - `/` shows every command.
 
 `reins --plain` is the same conversation as simple lines of text, for windows that cannot draw or for a screen reader.

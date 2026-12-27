@@ -1,0 +1,51 @@
+# Puts the Windows download of a release on npm as well, which is quicker on many lines. The installer looks there first.
+# npm has to trust this file: on npmjs.com, package reins-windows-x64, Settings, Trusted publishing.
+name: npm
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        required: true
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/setup-node@v7
+        with: { node-version: '24', registry-url: 'https://registry.npmjs.org' }
+      - run: |
+          mkdir package && cd package
+          gh release download "v$VERSION" -R "$GITHUB_REPOSITORY" -p 'reins-windows-x64.zip*'
+          sha256sum -c --strict reins-windows-x64.zip.sha256
+          rm reins-windows-x64.zip.sha256
+          jq -n --arg version "$VERSION" --arg home "https://github.com/$GITHUB_REPOSITORY" '{
+            name: "reins-windows-x64", version: $version, license: "SEE LICENSE IN README.md", homepage: $home,
+            description: "The Windows download of Reins, one place to talk to all your AI agents. Install it with the command in the README.",
+            repository: { type: "git", url: "git+\($home).git" }, bugs: "\($home)/issues"
+          }' >package.json
+          cat >README.md <<'END'
+          # Reins for Windows
+
+          This package holds the Windows download of [Reins](https://github.com/toakshh/reins), one place to talk to all your AI agents.
+          You do not need npm to use it.
+          Install Reins with this command in PowerShell:
+
+          ```powershell
+          irm https://cdn.jsdelivr.net/gh/toakshh/reins@main/install.ps1 | iex
+          ```
+
+          The guide is at https://github.com/toakshh/reins.
+
+          ## Licence
+
+          You may download Reins and use it for free.
+          No open source licence has been chosen yet, so the rights to its own code stay with its author.
+          Reins contains Node.js and other free software, and their licences are inside the download.
+          END
+          npm publish

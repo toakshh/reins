@@ -1,6 +1,6 @@
 # Installs Reins for the person who runs it. No administrator rights are needed.
 #
-#   irm https://raw.githubusercontent.com/toakshh/reins/main/install.ps1 | iex
+#   irm https://cdn.jsdelivr.net/gh/toakshh/reins@main/install.ps1 | iex
 #
 # Optional, set before running it:
 #   $env:REINS_INSTALL_DIR   another folder than %LOCALAPPDATA%\Programs\Reins
@@ -12,6 +12,7 @@
     $ProgressPreference = 'SilentlyContinue'
     [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
     $download = 'https://github.com/toakshh/reins/releases/latest/download'
+    $npm = 'https://registry.npmjs.org/reins-windows-x64'
     $dir = if ($env:REINS_INSTALL_DIR) { [IO.Path]::GetFullPath($env:REINS_INSTALL_DIR) } else { Join-Path $env:LOCALAPPDATA 'Programs\Reins' }
     $portable = $env:REINS_PORTABLE -eq '1'
 
@@ -61,6 +62,38 @@
         Get-Download $from $to
     }
 
+    # From inside the folder as well, for the same reason.
+    function Expand-Tgz([string]$tgz, [string]$to, [string[]]$only) {
+        Move-Item -LiteralPath $tgz -Destination (Join-Path $to 'this.tgz')
+        Push-Location -LiteralPath $to
+        try {
+            & (Join-Path $env:SystemRoot 'System32\tar.exe') -xzf this.tgz --strip-components=1 @only
+            if ($LASTEXITCODE) { throw 'it could not be unpacked' }
+        } finally { Pop-Location; Remove-Item -LiteralPath (Join-Path $to 'this.tgz') -Force }
+    }
+
+    # npm sends it from a place near to the person, which is much quicker on many lines. Its package holds the same file.
+    # Says whether that worked. It does not when npm lacks this very version, or when the file is not the one that was released.
+    function Get-FromNpm([string]$folder, [string]$name, [string]$want) {
+        $pack = $name -replace '^download-', 'download-npm-'
+        try {
+            Get-Download "$download/version.txt" (Join-Path $temp 'wanted.txt')
+            $wanted = (Get-Content -LiteralPath (Join-Path $temp 'wanted.txt') -Raw).Trim()
+            $from = (Invoke-RestMethod -UseBasicParsing -Uri "$npm/$wanted" -TimeoutSec 20).dist.tarball
+            if (-not $from) { return $false }
+            Get-Package $from $folder $pack | Out-Null
+            Expand-Tgz (Join-Path $folder $pack) $temp 'package/reins-windows-x64.zip'
+            $here = Join-Path $temp 'reins-windows-x64.zip'
+            if ((Get-Sum $here SHA256) -ne $want) { return $false }
+            Move-Item -LiteralPath $here -Destination (Join-Path $folder $name) -Force
+            return $true
+        } catch {
+            if ("$_" -like 'The download broke off*') { throw }
+            Remove-Item -LiteralPath (Join-Path $folder $pack) -Force -ErrorAction SilentlyContinue
+            return $false
+        }
+    }
+
     $temp = Join-Path ([IO.Path]::GetTempPath()) ('reins-' + [Guid]::NewGuid().ToString('N'))
     $null = New-Item -ItemType Directory -Path $temp
     try {
@@ -75,10 +108,13 @@
             $null = New-Item -ItemType Directory -Path $dir -Force
             $name = "download-$($want.Substring(0, 16)).part"
             $part = Join-Path $dir $name
-            Get-ChildItem -LiteralPath $dir -Filter 'download-*.part' -File | Where-Object { $_.Name -ne $name } | Remove-Item -Force -ErrorAction SilentlyContinue
-            if (Test-Path -LiteralPath $part) { Write-Host "Going on with the download of Reins, $([int]((Get-Item -LiteralPath $part).Length / 1MB)) of about 40 MB are here..." }
+            Get-ChildItem -LiteralPath $dir -Filter 'download-*.part' -File | Where-Object { $_.Name -notin $name, ($name -replace '^download-', 'download-npm-') } | Remove-Item -Force -ErrorAction SilentlyContinue
+            $here = Get-ChildItem -LiteralPath $dir -Filter 'download-*.part' -File | Sort-Object Length | Select-Object -Last 1
+            if ($here) { Write-Host "Going on with the download of Reins, $([int]($here.Length / 1MB)) of about 40 MB are here..." }
             else { Write-Host 'Downloading Reins (about 40 MB)...' }
-            if (-not (Test-Path -LiteralPath $part) -or (Get-Sum $part SHA256) -ne $want) { Get-Package "$download/reins-windows-x64.zip" $dir $name }
+            if (-not (Test-Path -LiteralPath $part) -or (Get-Sum $part SHA256) -ne $want) {
+                if (-not (Get-FromNpm $dir $name $want)) { Get-Package "$download/reins-windows-x64.zip" $dir $name }
+            }
             if ((Get-Sum $part SHA256) -ne $want) { Remove-Item -LiteralPath $part -Force; throw 'The download is damaged. Please try again.' }
             Move-Item -LiteralPath $part -Destination $zip
         }
@@ -100,8 +136,7 @@
             if ($sum -cne $sdk.integrity) { throw 'it is not the file that was expected' }
             $to = Join-Path $new 'app\node_modules\@anthropic-ai\claude-agent-sdk'
             $null = New-Item -ItemType Directory -Path $to -Force
-            & (Join-Path $env:SystemRoot 'System32\tar.exe') -xzf $tgz -C $to --strip-components=1
-            if ($LASTEXITCODE) { throw 'it could not be unpacked' }
+            Expand-Tgz $tgz $to
         } catch { Write-Warning "The Claude Agent SDK could not be added ($($_.Exception.Message)). Everything except work with an Anthropic API key runs without it." }
 
         # Every version gets a folder of its own, so one that is still running is never touched.
