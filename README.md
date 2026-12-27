@@ -15,7 +15,7 @@ Nothing else has to be installed first, and no administrator rights are needed.
 Open PowerShell and run:
 
 ```powershell
-irm https://raw.githubusercontent.com/toakshh/reins/main/install.ps1 | iex
+irm https://cdn.jsdelivr.net/gh/toakshh/reins@main/install.ps1 | iex
 ```
 
 Then start it:

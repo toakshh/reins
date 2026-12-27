@@ -1,6 +1,6 @@
 # Installs Reins for the person who runs it. No administrator rights are needed.
 #
-#   irm https://raw.githubusercontent.com/toakshh/reins/main/install.ps1 | iex
+#   irm https://cdn.jsdelivr.net/gh/toakshh/reins@main/install.ps1 | iex
 #
 # Optional, set before running it:
 #   $env:REINS_INSTALL_DIR   another folder than %LOCALAPPDATA%\Programs\Reins
