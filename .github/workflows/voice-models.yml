@@ -1,12 +1,13 @@
 # Puts the speech models that Reins offers into a release of this repository, compressed so that they download faster.
 # They come from the sherpa-onnx project and are checked against the checksums below. Nothing in them is changed.
+# Files that the release already has stay as they are, if they are the same. So it can be run again when something is missing.
 #   gh workflow run voice-models.yml -f release=voice-1
 name: voice-models
 on:
   workflow_dispatch:
     inputs:
       release:
-        description: Name of the new release
+        description: Name of the release
         required: true
 permissions:
   contents: write
@@ -26,8 +27,8 @@ jobs:
           model() {
             get "$2.tar.bz2" "$3"
             tar xjf "$2.tar.bz2"
-            for part in encoder decoder joiner; do pack "$2/$part.int8.onnx" "$1-$part.onnx"; done
-            pack "$2/tokens.txt" "$1-tokens.txt"
+            # Every file of the model, whatever it is called: some keep the numbers of a part in a file next to it.
+            find "$2" -maxdepth 1 -type f ! -name README.md -printf '%f\n' | sort | while read -r f; do pack "$2/$f" "$1-${f/.int8/}"; done
           }
           model best sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8 32138e576b4f074155bb3c51f3a7c242c741948b5fce2c6e670cfbf43ccd4775
           model small sherpa-onnx-nemo-parakeet_tdt_transducer_110m-en-36000-int8 f628312e9fdf8686374cb01a69425c41732529d540860311f16f37cbc32cfe9b
@@ -45,6 +46,13 @@ jobs:
           The [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) project converted them to ONNX with 8-bit numbers.
           Here they are only compressed with zstd, by [this workflow](https://github.com/toakshh/reins/blob/main/.github/workflows/voice-models.yml).
           END
-          gh release create "$RELEASE" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest=false --title "Speech models ($RELEASE)" --notes-file notes.md out/*
+          export GH_REPO="$GITHUB_REPOSITORY"
+          gh release view "$RELEASE" >/dev/null 2>&1 || gh release create "$RELEASE" --target "$GITHUB_SHA" --latest=false --title "Speech models ($RELEASE)" --notes-file notes.md
+          there() { gh release view "$RELEASE" --json assets --jq '.assets[]|.digest+"  "+.name' | sed 's/^sha256://' | sort -k2; }
+          there > before
           cd out
+          for f in *; do grep -q "  $f\$" ../before || gh release upload "$RELEASE" "$f"; done
+          # What people will download is exactly what was made here, and nothing is missing.
+          there > ../after
+          sha256sum * | sort -k2 | diff - ../after
           for f in *; do echo "$f $(stat -c %s "$f") $(openssl dgst -sha256 -binary "$f" | base64)"; done
