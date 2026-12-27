@@ -1,0 +1,50 @@
+# Puts the speech models that Reins offers into a release of this repository, compressed so that they download faster.
+# They come from the sherpa-onnx project and are checked against the checksums below. Nothing in them is changed.
+#   gh workflow run voice-models.yml -f release=voice-1
+name: voice-models
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: Name of the new release
+        required: true
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      FROM: https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models
+      GH_TOKEN: ${{ github.token }}
+      RELEASE: ${{ inputs.release }}
+    steps:
+      - run: |
+          mkdir out
+          get() { curl -fsSL --retry 3 -o "$1" "$FROM/$1"; echo "$2  $1" | sha256sum -c; }
+          pack() { zstd -19 -T0 -q "$1" -o "out/$2.zst"; }
+          model() {
+            get "$2.tar.bz2" "$3"
+            tar xjf "$2.tar.bz2"
+            for part in encoder decoder joiner; do pack "$2/$part.int8.onnx" "$1-$part.onnx"; done
+            pack "$2/tokens.txt" "$1-tokens.txt"
+          }
+          model best sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8 32138e576b4f074155bb3c51f3a7c242c741948b5fce2c6e670cfbf43ccd4775
+          model small sherpa-onnx-nemo-parakeet_tdt_transducer_110m-en-36000-int8 f628312e9fdf8686374cb01a69425c41732529d540860311f16f37cbc32cfe9b
+          get silero_vad.onnx 9e2449e1087496d8d4caba907f23e0bd3f78d91fa552479bb9c23ac09cbb1fd6
+          pack silero_vad.onnx vad.onnx
+          cat > notes.md <<'END'
+          The speech models that Reins downloads when you turn on voice. You do not need to get them yourself.
+
+          | Files | What it is | Licence |
+          |---|---|---|
+          | `best-*` | [Parakeet TDT 0.6B v2](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v2) by NVIDIA | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+          | `small-*` | [Parakeet TDT-CTC 110M](https://huggingface.co/nvidia/parakeet-tdt_ctc-110m) by NVIDIA | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+          | `vad.onnx` | [Silero VAD](https://github.com/snakers4/silero-vad) by the Silero Team | [MIT](https://github.com/snakers4/silero-vad/blob/master/LICENSE) |
+
+          The [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) project converted them to ONNX with 8-bit numbers.
+          Here they are only compressed with zstd, by [this workflow](https://github.com/toakshh/reins/blob/main/.github/workflows/voice-models.yml).
+          END
+          gh release create "$RELEASE" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest=false --title "Speech models ($RELEASE)" --notes-file notes.md out/*
+          cd out
+          for f in *; do echo "$f $(stat -c %s "$f") $(openssl dgst -sha256 -binary "$f" | base64)"; done

@@ -1,0 +1,36 @@
+# Publishes a version of Reins: takes the finished packages, checks them against their checksums, and makes the release.
+# Started by the script that publishes Reins.
+name: release
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        required: true
+      packages:
+        description: Where the packages are, one address on each line. The addresses work for a few minutes only
+        required: true
+      sums:
+        description: The SHA-256 of every package, as sha256sum writes it
+        required: true
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ inputs.version }}
+      PACKAGES: ${{ inputs.packages }}
+      SUMS: ${{ inputs.sums }}
+    steps:
+      - run: |
+          mkdir files && cd files
+          printf '%s\n' "$PACKAGES" | while read -r from; do curl -fsSL --retry 3 -o a.zip "$from" && unzip -qo a.zip && rm a.zip; done
+          printf '%s\n' "$SUMS" | sha256sum -c --strict
+          [ "$(tr -d '[:space:]' <version.txt)" = "$VERSION" ]
+          {
+            printf 'Install or update with the command in the [README](https://github.com/%s#readme).\n\nSHA-256 of the packages:\n\n' "$GITHUB_REPOSITORY"
+            printf '```text\n%s\n```\n' "$SUMS"
+          } >../notes.md
+          gh release create "v$VERSION" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest --title "Reins $VERSION" --notes-file ../notes.md *.zip *.tar.gz *.sha256 version.txt
