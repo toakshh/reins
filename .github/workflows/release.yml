@@ -1,4 +1,5 @@
 # Publishes a version of Reins: takes the finished packages, checks them against their checksums, and makes the release.
+# When the version is already out for other systems, the packages are added to it.
 # Started by the script that publishes Reins.
 name: release
 on:
@@ -29,8 +30,17 @@ jobs:
           printf '%s\n' "$PACKAGES" | while read -r from; do curl -fsSL --retry 3 -o a.zip "$from" && unzip -qo a.zip && rm a.zip; done
           printf '%s\n' "$SUMS" | sha256sum -c --strict
           [ "$(tr -d '[:space:]' <version.txt)" = "$VERSION" ]
+          # Only what was asked for, each with its checksum.
+          set --
+          for n in $(printf '%s\n' "$SUMS" | awk '{ print $2 }'); do set -- "$@" "$n" "$n.sha256"; done
+          if gh release view "v$VERSION" -R "$GITHUB_REPOSITORY" --json body --jq .body >../old.md 2>/dev/null; then
+            gh release upload "v$VERSION" -R "$GITHUB_REPOSITORY" "$@"
+            python3 -c 'import os; b = open("../old.md").read().rstrip(); i = b.rindex("```"); open("../notes.md", "w").write(b[:i] + os.environ["SUMS"] + "\n" + b[i:] + "\n")'
+            gh release edit "v$VERSION" -R "$GITHUB_REPOSITORY" --notes-file ../notes.md
+            exit
+          fi
           {
             printf 'Install or update with the command in the [README](https://github.com/%s#readme).\n\nSHA-256 of the packages:\n\n' "$GITHUB_REPOSITORY"
             printf '```text\n%s\n```\n' "$SUMS"
           } >../notes.md
-          gh release create "v$VERSION" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest --title "Reins $VERSION" --notes-file ../notes.md *.zip *.tar.gz *.sha256 version.txt
+          gh release create "v$VERSION" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest --title "Reins $VERSION" --notes-file ../notes.md "$@" version.txt

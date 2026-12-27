@@ -75,6 +75,8 @@ add_to_path() {
 
 main() {
   download=https://github.com/toakshh/reins/releases/latest/download
+  # The version a Mac gets while the newest release has no packages for it yet.
+  mac=0.2.1
   portable=${REINS_PORTABLE:-0}
   [ "$(id -u)" != 0 ] || [ "${REINS_AS_ROOT:-0}" = 1 ] || fail 'Install Reins as yourself, without sudo. It needs no administrator rights.'
 
@@ -106,6 +108,10 @@ main() {
   # The package, checked against the sum that was published with it.
   if [ -n "${REINS_PACKAGE:-}" ]; then cp "$REINS_PACKAGE" "$temp/reins.tar.gz"
   else
+    if [ "$os" = macos ] && [ "$(curl -sSL -o /dev/null -w '%{http_code}' --connect-timeout 20 "$download/$package.sha256" 2>/dev/null || true)" = 404 ]; then
+      say "The newest version is not out for the Mac yet, so this installs Reins $mac."
+      download="https://github.com/toakshh/reins/releases/download/v$mac"
+    fi
     get "$download/$package.sha256" "$temp/sum"
     want=$(cut -d ' ' -f 1 "$temp/sum")
     [ "${#want}" = 64 ] || fail 'The download is damaged. Please try again.'
