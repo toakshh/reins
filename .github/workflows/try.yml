@@ -1,0 +1,31 @@
+# Tries something out on a clean computer before it is published: takes a file from a draft that only the owner can see.
+name: try
+run-name: try ${{ inputs.system }}
+on:
+  workflow_dispatch:
+    inputs:
+      system:
+        required: true
+      draft:
+        required: true
+      script:
+        required: true
+permissions:
+  contents: write
+jobs:
+  try:
+    runs-on: ${{ inputs.system }}
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SCRIPT: ${{ inputs.script }}
+    steps:
+      - uses: actions/setup-node@v7
+        with: { node-version: '24' }
+      - shell: bash
+        run: |
+          gh release download "${{ inputs.draft }}" -R "$GITHUB_REPOSITORY" -p try.tgz && tar -xzf try.tgz && rm try.tgz
+          mkdir -p kept && eval "$SCRIPT"
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with: { name: kept, path: kept, if-no-files-found: ignore, retention-days: 1 }
