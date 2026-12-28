@@ -20,12 +20,6 @@ Nothing else has to be installed first, and no administrator rights are needed.
 irm https://cdn.jsdelivr.net/gh/toakshh/reins@main/install.ps1 | iex
 ```
 
-Or with [npm](https://www.npmjs.com/package/reins-windows-x64), when you have Node.js. It installs the same Reins:
-
-```powershell
-npx reins-windows-x64
-```
-
 **Mac** with macOS 13.5 or newer, Apple silicon or Intel.
 The newest version is out for Windows and Linux first, and until it is out for the Mac you get 0.2.1 there.
 Open Terminal and run:
@@ -73,6 +67,7 @@ Reins never asks for the password of any of them.
 | Claude app | Type `/connect claude`, or press Connect in the Connect tab |
 | Codex | Install the Codex app or command line and sign in there. Reins finds it by itself |
 | Antigravity | Install the Antigravity app and sign in there. Reins finds it by itself |
+| Gemini CLI | Type `/connect gemini` and follow the steps, or press Connect in the Connect tab. It needs a [Gemini API key](https://aistudio.google.com/app/apikey), and Google bills what is used to that key |
 | Antigravity IDE | Install it. Reins opens it on the project with the instructions ready, and you press send. Used only when you ask for it |
 | Claude with an API key | Set the `ANTHROPIC_API_KEY` variable. This needs the Claude app or Claude Code on the computer too |
 | A local model | Start the LM Studio server with a model loaded. This needs the Claude app or Claude Code on the computer too |
@@ -81,6 +76,19 @@ Reins never asks for the password of any of them.
 
 You can name an app or a model in your request, for example "use the Claude app with Opus 5.6 to build this".
 Reins then gives the work to that app, and asks you when it cannot, instead of quietly taking another one.
+
+### Gemini CLI
+
+Google ended Gemini CLI for personal Google accounts in June 2026, also for Google AI Pro and Ultra.
+It works with a paid Gemini API key, with Vertex AI, or with the Gemini Code Assist licence of a company.
+With a personal Google account, use Antigravity instead: it has Gemini models too.
+
+1. Install or update it with `npm install -g @google/gemini-cli@latest`. Reins needs version 0.70 or newer.
+2. Type `/connect gemini` followed by your key, or paste the key in the Connect tab. Reins checks it with Google first.
+
+If Gemini CLI has a key of its own, Reins finds that by itself.
+A key you give to Reins stays on your computer, and only Gemini CLI and Google get it.
+`/connect gemini off` makes Reins forget it.
 
 ### How the Claude app works for Reins
 
@@ -153,6 +161,9 @@ New work goes into the `Reins` folder in your user folder, unless you name anoth
 | `reins stop` | Stop the harness and everything it runs |
 
 Inside the chat, `/help` lists the same shortcuts.
+`/clear` empties the chat on every screen and starts a new conversation.
+What Reins remembers, running tasks and the log stay.
+`/settings` shows everything that can be set, and how it is set now.
 Ask Reins about itself as well: what it can do, what is new in this version, or how something works.
 Work continues in the background when you close the terminal.
 You can keep talking while a question is open: a longer line goes to the head agent, and the question keeps waiting.
@@ -167,8 +178,13 @@ You can keep talking while a question is open: a longer line goes to the head ag
 - Click it for the full picture: the exact instructions, tools and limits it was given, and everything it has done.
 - Below the graph is the line of time: who ran when, who waited, and every single step. Drag it to see the graph as it was at that moment, or press Replay.
 
-The other views are the tasks, the log, what Reins remembers and can do, and its connections.
+The other views are the tasks, the log, what Reins remembers and can do, its connections, and the settings.
 On a phone the same graph is an outline.
+
+Drag the edge between the conversation and the graph to the left or right to change the width.
+The small arrow at the top puts the conversation away, and the strip that is left brings it back.
+A double-click on the edge sets the width back.
+The window opens again the way you left it.
 
 ## Memory
 
@@ -227,8 +243,9 @@ Each entry also carries a seal that depends on all entries before it.
 Risky means things like deleting, pushing, publishing, opening a tunnel from the internet to this computer, installing system-wide, sending, buying, touching files that hold secrets, or changing anything outside the project folder.
 `full` can only be turned on by someone at the computer.
 The system itself asks: Windows with Windows Hello if you have set it up and a plain question if not, a Mac with Touch ID or your password, and Linux with a question and your password.
-It ends when the harness restarts.
 No answer counts as no.
+Once it is on, it stays on until you choose another mode, also after a restart.
+Reins says so each time it starts.
 Using your apps and browser is [Reinsfall](#reinsfall-it-uses-your-computer), which asks once for each task.
 
 Agents cannot change their own permissions, and cannot edit the files that enforce them.
@@ -248,7 +265,8 @@ In the dashboard, open the mode menu and choose "Rules and decisions" to see you
 ## How work is divided
 
 The head agent splits a request into tasks.
-Reins gives each one to an agent that suits it, and prefers the agent you chose for that kind of work.
+Reins gives each one to an agent that suits it, by what the work needs, what it costs and how well that agent did before.
+You can decide this yourself with [developer mode](#developer-mode).
 
 Tasks that touch different folders run at the same time.
 Tasks that would touch the same files wait for each other.
@@ -267,6 +285,42 @@ If no agent can be reached at all, your messages wait and are tried again by the
 
 Reins starts no new agents when memory or processor time is short, and queues the work instead.
 
+### Developer mode
+
+Turn it on in the Settings view of the window, or with `/developer on`.
+For every kind of work, such as frontend, backend, debugging or research, you choose an agent or one of its models, and who takes over when that one cannot be used.
+You can also choose who you talk to.
+Your choices always come first.
+For everything you leave on automatic, the strategy decides:
+
+| Strategy | Who gets the work |
+| --- | --- |
+| Balanced | The least expensive agent that is good enough. This is how Reins decides without developer mode |
+| Best quality | Always the strongest agent for that kind of work, whatever it costs |
+| Lowest cost | Free and plan agents first, and smaller models more often. Work may need more tries |
+| Take turns | All agents that are good enough get an equal share, so that no plan runs out first |
+
+| Command | What it does |
+| --- | --- |
+| `/route` | Shows who gets what right now |
+| `/route frontend gemini cli, codex` | The first choice for frontend work, and who takes it when that one cannot |
+| `/route conversation codex` | Who you talk to |
+| `/route strategy quality` | How Reins chooses for the rest |
+| `/route frontend auto`, `/route reset` | Lets Reins choose again, for one kind of work or for all |
+
+An agent you name in a message wins over all of this.
+The daily limit and your permission mode stay as they are.
+
+### What stays open
+
+When a task ends, Reins closes what it opened for it: servers, apps and its browser window.
+What you asked to have open stays, for example a site you want to look at or share.
+An app that asks about unsaved work is left to you.
+
+`/running` lists what goes on in the background, and `/running stop R3` ends one of them.
+In the window, the bar at the top shows the same.
+Such things go on when Reins updates itself, and end with `reins stop`.
+
 ## Spending
 
 There is a daily limit, 10 dollars to begin with.
@@ -275,6 +329,7 @@ As you get near it, Reins works more cheaply.
 At the limit, work pauses and you are asked.
 "Stop for today" holds until midnight, or until you raise the limit.
 The Claude app, Codex and Antigravity use your plan instead of dollars, and Reins moves work elsewhere when a plan runs out.
+Gemini CLI with an API key costs dollars, and Reins counts them.
 
 ## Undo
 
@@ -297,6 +352,9 @@ Undo does not cover:
 Reinsfall lets Reins work in your apps and in the browser the way you do.
 It opens apps and websites, looks at the screen, clicks, scrolls, drags, types, presses keys, and switches between windows and tabs.
 It is new in version 0.3.0, so it is not on the Mac yet.
+
+While it works, light runs around your screen and a halo follows the mouse, so you always see what it does.
+Clicks send out ripples, and what it types or presses shows at the lower edge.
 
 ```text
 /reinsfall open Notepad and write a shopping list for a pasta dinner for four
@@ -324,7 +382,7 @@ In every mode it leaves password and card fields to you, and stays away from pas
 
 ### How to stop it
 
-- Press Esc twice. A blue frame around the screen shows when it is at work.
+- Press Esc twice. The glowing frame around the screen shows when it is at work.
 - Use your mouse or keyboard. It waits until you are finished, and then goes on.
 - Press Stop in the window, or type `/reinsfall stop`. This also works from your phone.
 
@@ -352,6 +410,9 @@ It proposes lessons and settings, and nothing is applied until you say yes to ea
 
 ## Settings
 
+The Settings view of the window has the most important ones, and `/settings` lists them in the chat.
+Reins remembers all of them, and how you arranged the window.
+
 Everything is in `.reins` in your user folder: `config.json`, the history, snapshots and the log `daemon.log`.
 You can edit `config.json` while Reins runs, and it tells you which settings changed.
 Set the `REINS_HOME` variable to use a different folder.
@@ -378,7 +439,8 @@ Removing Reins leaves your settings, memory, skills and log in `.reins`.
 
 ## Limits worth knowing
 
-- Antigravity asks before every step when it works for Reins, so your permission mode applies to it too. If a step ever runs without having asked, Reins ends that run. Your own Antigravity settings and plugins are not touched, and its plugins are not used.
+- Antigravity asks before every step when it works for Reins, so your permission mode applies to it too. If a step ever runs without having asked, Reins ends that run. Your own Antigravity settings and plugins are not touched, and its plugins are not used. The same goes for Gemini CLI.
+- A project can bring settings for Gemini CLI that start programs. Reins uses Gemini CLI in such a project only when you have told Gemini CLI that you trust the folder.
 - The Claude app asks Reins before every step while it works on a job. Between jobs, the session follows the app's own rules. If hooks are switched off in the app, it cannot ask, so Reins gives it no work.
 - The Antigravity IDE is different. Reins only opens it, and what happens in there is between you and it.
 - The log cannot be altered through Reins. A program that runs with your rights could still damage the file itself. It cannot do that unseen: `/log check` finds it.
