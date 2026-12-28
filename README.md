@@ -20,12 +20,6 @@ Nothing else has to be installed first, and no administrator rights are needed.
 irm https://cdn.jsdelivr.net/gh/toakshh/reins@main/install.ps1 | iex
 ```
 
-Or with [npm](https://www.npmjs.com/package/reins-windows-x64), when you have Node.js. It installs the same Reins:
-
-```powershell
-npx reins-windows-x64
-```
-
 **Mac** with macOS 13.5 or newer, Apple silicon or Intel.
 The newest version is out for Windows and Linux first, and until it is out for the Mac you get 0.2.1 there.
 Open Terminal and run:
@@ -390,6 +384,45 @@ Clicks send out ripples, and what it types or presses shows at the lower edge.
 
 The Reinsfall button in the window does the same.
 You can also just ask in the chat, and the head agent uses Reinsfall for the parts that need it.
+
+Work on the screen hides Reins behind your apps.
+When it has an answer or a question for you, Reins comes to the front by itself.
+`/reinsfall front off`, or the switch behind the Reinsfall button, turns that off.
+
+### Live: say what to do while you watch
+
+Reinsfall has two modes.
+**Command** is where it starts: you give it one task, and it works on it from start to end.
+**Live** is for when you sit in front of the screen and want to say what to do as you go.
+Live mode is new in version 0.6.0, so it is not on the Mac yet.
+
+Turn it on with `/reinsfall live`, with Live behind the Reinsfall button in the window, or by asking for it in the chat.
+From then on, whatever you say happens right away:
+
+```text
+open Chrome
+open a new tab
+go to youtube.com
+play the second video
+no wait, the third one
+mute it
+fill in this form with my details
+```
+
+- Plain orders happen the moment you give them, and no AI is needed for them: scrolling, tabs, the volume, music and videos, going back, opening, closing and switching between apps, copy, paste and undo.
+- For everything else one agent stays with you and remembers what you said before. You can correct it in the middle of its work.
+- "Stop", or Esc twice, stops what it is doing. It goes on listening.
+- Before it sends, buys, publishes or deletes something, it still asks. Say yes or no, like everything else.
+- `/reinsfall command`, "end live mode" or the cross on the bar goes back to single commands. What you had opened stays open. Live mode also ends when you say nothing for half an hour.
+
+A bar at the lower edge of your screen takes your orders while another app is in front.
+Press Ctrl twice to get there from anywhere, type, and press Enter.
+Your keyboard goes back to the app you came from.
+You can drag the bar to another place.
+On Windows it has a microphone button, which uses the dictation of Windows, so you can speak instead of typing. A short pause ends the order.
+The first time, Windows asks you to agree to its speech service.
+You can give orders in the window and in the terminal just as well.
+On Linux with Wayland there is no bar, so use one of those.
 
 **Reinsfall can be dangerous.**
 It acts by itself, it makes mistakes, and some of what it does cannot be undone.
