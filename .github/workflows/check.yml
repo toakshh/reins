@@ -1,0 +1,57 @@
+# Tries the commands of the guide on clean computers: installs Reins, uses it and removes it again.
+# Started by hand after a version was published.
+name: check
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: The version that Windows and Linux should get
+        required: true
+      mac:
+        description: The version that a Mac should get
+        required: true
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        way: [command, npm]
+    defaults:
+      run: { shell: powershell }
+    steps:
+      - if: matrix.way == 'command'
+        run: irm https://cdn.jsdelivr.net/gh/toakshh/reins@main/install.ps1 | iex
+      - if: matrix.way == 'npm'
+        run: npx -y reins-windows-x64
+      - run: |
+          $reins = "$env:LOCALAPPDATA\Programs\Reins\reins.exe"
+          function Assert($ok, $what) { if (-not $ok) { throw "Failed: $what" }; "ok  $what" }
+          $v = & $reins version; Assert ($v -eq '${{ inputs.version }}') "it is version $v"
+          Assert ("$(& $reins remember The check works)" -match 'Remembered') 'it remembers'
+          Assert ("$(& $reins memory)" -match 'The check works') 'and knows it later'
+          Assert ("$(& $reins log check)" -match 'complete') 'the log is complete'
+          & $reins uninstall --yes
+          foreach ($i in 1..60) { if (-not (Test-Path $reins)) { break }; Start-Sleep -Milliseconds 500 }
+          Assert (-not (Test-Path $reins)) 'it is gone again'
+  others:
+    runs-on: ${{ matrix.on }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        on: [ubuntu-latest, ubuntu-24.04-arm, macos-26, macos-26-intel]
+    steps:
+      - run: |
+          for i in 1 2 3 4 5; do curl -fsSL https://raw.githubusercontent.com/toakshh/reins/main/install.sh -o install.sh && break; sleep $((i * 5)); done
+          sh install.sh
+          reins=$HOME/.local/bin/reins; want=${{ startsWith(matrix.on, 'macos') && inputs.mac || inputs.version }}
+          v=$($reins version); [ "$v" = "$want" ] || { echo "Version $v instead of $want"; exit 1; }
+          $reins remember The check works | grep Remembered
+          $reins memory | grep 'The check works'
+          $reins log check | grep complete
+          $reins uninstall --yes; sleep 5
+          [ ! -e "$reins" ] && echo 'It is gone again.'
