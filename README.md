@@ -20,12 +20,6 @@ Nothing else has to be installed first, and no administrator rights are needed.
 irm https://cdn.jsdelivr.net/gh/toakshh/reins@main/install.ps1 | iex
 ```
 
-Or with [npm](https://www.npmjs.com/package/reins-windows-x64), when you have Node.js. It installs the same Reins:
-
-```powershell
-npx reins-windows-x64
-```
-
 **Mac** with macOS 13.5 or newer, Apple silicon or Intel.
 The newest version is out for Windows and Linux first, and until it is out for the Mac you get 0.2.1 there.
 Open Terminal and run:
@@ -137,6 +131,7 @@ On the right is the conversation, written like a script: who speaks stands in th
 The parts of a piece of work stand right below the words that announced it, and change in place while the agents work.
 
 - Click an agent, or press Tab, to open it: what it does, and what it was given. Alt+3 opens agent A3.
+- Alt+V attaches a picture or file you copied.
 - Esc or F2 goes back to the conversation. F3 or `/board` is the board with every agent, F4 or `/log` the log.
 - A question appears above the line you type in, red when it needs special care. Click an answer, press its number, or write your own.
 - `/` shows every command.
@@ -174,11 +169,32 @@ Ask Reins about itself as well: what it can do, what is new in this version, or 
 Work continues in the background when you close the terminal.
 You can keep talking while a question is open: a longer line goes to the head agent, and the question keeps waiting.
 
+### Pictures and files
+
+Send pictures, documents or any other file along with a message, up to 100 MB each and 20 at a time.
+This is new in version 0.5.0, so it is not on the Mac yet.
+
+| Where | How |
+| --- | --- |
+| Window and browser | Paste, drop the file anywhere, or press the paperclip |
+| Terminal | Alt+V attaches what you copied. A picture you drop on the terminal is attached as well. `/attach plan.pdf` takes any file |
+| Command line | `reins --with sketch.png "build this page"` |
+| Telegram | Send the photo or the file to your bot, with or without words |
+
+The head agent looks at what you sent and hands each file only to the agents whose work needs it.
+No other agent can open it.
+The conversation, the task and the agent's own page show who got what, and a small paperclip marks those agents in the graph.
+The critic gets the files too, so it can compare the result with your sketch.
+
+Reins keeps its own copy, so your file stays as it is.
+Very large pictures are shown to the agents in a smaller size. On Linux that needs `python3-gi` or ImageMagick, and without them the agent opens the original itself.
+A copy is removed 30 days after an agent last needed it.
+
 ## Watch it work
 
 `reins gui` opens on the live view.
 
-- Every agent is a strip on a line that leads back to the agent that started it.
+- Every agent is a strip on a line that leads back to the agent that started it. The logo on it is that of the app that does the work, such as Claude, Codex, Antigravity or Gemini.
 - When an agent is started, its strip leaves from the one that sent it. Every step sends a signal back along the line, and a question to you travels all the way up in amber.
 - Point at an agent to see its state, model, time, cost and last steps.
 - Click it for the full picture: the exact instructions, tools and limits it was given, and everything it has done.
@@ -427,7 +443,7 @@ Set the `REINS_HOME` variable to use a different folder.
 
 Reins runs on your computer and has no server of its own.
 It sends nothing to its maker, and it looks for updates only when you run `reins update`.
-What you ask goes to the AI apps you connected, under their terms.
+What you ask, and the files you attach to it, go to the AI apps you connected, under their terms.
 Phone messages go through the service you chose for them.
 
 ## Update and remove
@@ -459,7 +475,7 @@ Removing Reins leaves your settings, memory, skills and log in `.reins`.
 
 Reins contains Node.js and other free software. The licences are in `THIRD-PARTY-NOTICES.txt`, `NATIVE-NOTICES.txt` and `runtime/LICENSE` in the installed version.
 The installer fetches the Claude Agent SDK straight from Anthropic's package on npm, and its own terms apply to it.
-Reins is not made or endorsed by Anthropic, OpenAI or Google.
+Reins is not made or endorsed by Anthropic, OpenAI or Google. Their logos only show which app does a piece of work.
 
 You may download Reins and use it for free.
 No open source licence has been chosen yet, so the rights to its own code stay with its author.
