@@ -1,6 +1,7 @@
 # Puts the Windows download of a release on npm as well, which is quicker on many lines. The installer looks there first.
 # npm has to trust this file: on npmjs.com, package reins-windows-x64, Settings, Trusted publishing.
 name: npm
+run-name: npm ${{ inputs.version }}
 on:
   workflow_dispatch:
     inputs:

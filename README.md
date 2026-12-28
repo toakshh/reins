@@ -20,12 +20,6 @@ Nothing else has to be installed first, and no administrator rights are needed.
 irm https://cdn.jsdelivr.net/gh/toakshh/reins@main/install.ps1 | iex
 ```
 
-Or with [npm](https://www.npmjs.com/package/reins-windows-x64), when you have Node.js. It installs the same Reins:
-
-```powershell
-npx reins-windows-x64
-```
-
 **Mac** with macOS 13.5 or newer, Apple silicon or Intel.
 The newest version is out for Windows and Linux first, and until it is out for the Mac you get 0.2.1 there.
 Open Terminal and run:
@@ -78,6 +72,9 @@ Reins never asks for the password of any of them.
 | A local model | Start the LM Studio server with a model loaded. This needs the Claude app or Claude Code on the computer too |
 
 `reins doctor` shows what can be used right now, and how to fix what cannot.
+
+You can name an app or a model in your request, for example "use the Claude app with Opus 5.6 to build this".
+Reins then gives the work to that app, and asks you when it cannot, instead of quietly taking another one.
 
 ### How the Claude app works for Reins
 
@@ -221,7 +218,7 @@ Each entry also carries a seal that depends on all entries before it.
 | `auto` | Also run ordinary commands. It asks for risky things |
 | `full` | Do everything except what would wreck the computer |
 
-Risky means things like deleting, pushing, publishing, installing system-wide, sending, buying, touching files that hold secrets, or changing anything outside the project folder.
+Risky means things like deleting, pushing, publishing, opening a tunnel from the internet to this computer, installing system-wide, sending, buying, touching files that hold secrets, or changing anything outside the project folder.
 `full` can only be turned on by someone at the computer.
 The system itself asks: Windows with Windows Hello if you have set it up and a plain question if not, a Mac with Touch ID or your password, and Linux with a question and your password.
 It ends when the harness restarts.
