@@ -8,6 +8,8 @@ You can watch every agent and sub-agent live, in the terminal or as a graph in a
 
 ![The Reins window: the conversation on the left, every agent at work on the right](images/window.png)
 
+Reins was founded and made by [Akshat Anand](https://github.com/toakshh), a software engineer from India.
+
 ## Install
 
 Nothing else has to be installed first, and no administrator rights are needed.
@@ -19,7 +21,7 @@ irm https://cdn.jsdelivr.net/gh/toakshh/reins@main/install.ps1 | iex
 ```
 
 **Mac** with macOS 13.5 or newer, Apple silicon or Intel.
-Version 0.3.0 is out for Windows and Linux first, and until it is out for the Mac you get 0.2.1 there.
+The newest version is out for Windows and Linux first, and until it is out for the Mac you get 0.2.1 there.
 Open Terminal and run:
 
 ```sh
@@ -136,11 +138,13 @@ New work goes into the `Reins` folder in your user folder, unless you name anoth
 | `reins rules` | See and change what is always allowed, asked or refused |
 | `reins undo T3` | Put back the files task T3 changed |
 | `reins improve` | Have the critic suggest upgrades from recent work |
+| `reins about` | What Reins is, what is new, who made it and where to find it |
 | `reins update` | Get the newest version |
 | `reins uninstall` | Remove Reins |
 | `reins stop` | Stop the harness and everything it runs |
 
 Inside the chat, `/help` lists the same shortcuts.
+Ask Reins about itself as well: what it can do, what is new in this version, or how something works.
 Work continues in the background when you close the terminal.
 You can keep talking while a question is open: a longer line goes to the head agent, and the question keeps waiting.
 
@@ -234,10 +238,8 @@ In the dashboard, open the mode menu and choose "Rules and decisions" to see you
 
 ## How work is divided
 
-The head agent splits a request into tasks and says which kind of work each one is.
-Reins then picks the cheapest model that is good enough for that kind and difficulty, and prefers the agent you chose for it.
-By default architecture and backend go to Claude, and interface work goes to Antigravity.
-It learns from results: a model that keeps failing at something is picked less often for it.
+The head agent splits a request into tasks.
+Reins gives each one to an agent that suits it, and prefers the agent you chose for that kind of work.
 
 Tasks that touch different folders run at the same time.
 Tasks that would touch the same files wait for each other.
@@ -247,7 +249,7 @@ A helper never gets more access, more folders or more money than the agent that 
 Before a task counts as done:
 
 1. The commands you or the head agent named as checks must pass.
-2. A critic, on a different model where possible, reads the changes.
+2. A critic, which is another agent, reads the changes.
 3. If either finds a problem, the task goes back to be fixed, twice at most.
 
 If an agent fails, runs out of quota or gets stuck repeating itself, the head agent hears why and decides what to do next.
@@ -260,7 +262,7 @@ Reins starts no new agents when memory or processor time is short, and queues th
 
 There is a daily limit, 10 dollars to begin with.
 Change it with `/budget 5`.
-As you get near it, cheaper models are picked.
+As you get near it, Reins works more cheaply.
 At the limit, work pauses and you are asked.
 "Stop for today" holds until midnight, or until you raise the limit.
 The Claude app, Codex and Antigravity use your plan instead of dollars, and Reins moves work elsewhere when a plan runs out.
@@ -367,8 +369,8 @@ Removing Reins leaves your settings, memory, skills and log in `.reins`.
 
 ## Limits worth knowing
 
-- Antigravity is stopped before every step by a hook in a folder that belongs to Reins, so your permission mode applies to it too. If a step ever runs without having asked, Reins ends that run. Your own Antigravity settings and plugins are not touched, and its plugins are not used.
-- The Claude app asks Reins before every step while it works on a job. Between jobs, the session follows the app's own rules. If hooks are switched off in the app, Reins notices and gives it no work.
+- Antigravity asks before every step when it works for Reins, so your permission mode applies to it too. If a step ever runs without having asked, Reins ends that run. Your own Antigravity settings and plugins are not touched, and its plugins are not used.
+- The Claude app asks Reins before every step while it works on a job. Between jobs, the session follows the app's own rules. If hooks are switched off in the app, it cannot ask, so Reins gives it no work.
 - The Antigravity IDE is different. Reins only opens it, and what happens in there is between you and it.
 - The log cannot be altered through Reins. A program that runs with your rights could still damage the file itself. It cannot do that unseen: `/log check` finds it.
 - A skill that was examined can still be wrong. The examiner reads and tries it, but a real job can bring something new.
