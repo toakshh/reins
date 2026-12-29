@@ -20,6 +20,12 @@ Nothing else has to be installed first, and no administrator rights are needed.
 irm https://cdn.jsdelivr.net/gh/toakshh/reins@main/install.ps1 | iex
 ```
 
+Or with [npm](https://www.npmjs.com/package/reins-windows-x64), when you have Node.js. It installs the same Reins:
+
+```powershell
+npx reins-windows-x64
+```
+
 **Mac** with macOS 13.5 or newer, Apple silicon or Intel.
 The newest version is out for Windows and Linux first, and until it is out for the Mac you get 0.2.1 there.
 Open Terminal and run:
