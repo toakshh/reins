@@ -20,12 +20,6 @@ Nothing else has to be installed first, and no administrator rights are needed.
 irm https://cdn.jsdelivr.net/gh/toakshh/reins@main/install.ps1 | iex
 ```
 
-Or with [npm](https://www.npmjs.com/package/reins-windows-x64), when you have Node.js. It installs the same Reins:
-
-```powershell
-npx reins-windows-x64
-```
-
 **Mac** with macOS 13.5 or newer, Apple silicon or Intel.
 The newest version is out for Windows and Linux first, and until it is out for the Mac you get 0.2.1 there.
 Open Terminal and run:
@@ -419,16 +413,43 @@ fill in this form with my details
 - For everything else one agent stays with you and remembers what you said before. You can correct it in the middle of its work.
 - "Stop", or Esc twice, stops what it is doing. It goes on listening.
 - Before it sends, buys, publishes or deletes something, it still asks. Say yes or no, like everything else.
-- `/reinsfall command`, "end live mode" or the cross on the bar goes back to single commands. What you had opened stays open. Live mode also ends when you say nothing for half an hour.
+- `/reinsfall command`, "end live mode" or the cross on the bar goes back to single commands. What you had opened stays open.
+- Live mode also ends when you close the window or the terminal you turned it on in, and when you say nothing for half an hour.
 
 A bar at the lower edge of your screen takes your orders while another app is in front.
 Press Ctrl twice to get there from anywhere, type, and press Enter.
+Only Enter sends what you type, so take all the time you need.
 Your keyboard goes back to the app you came from.
 You can drag the bar to another place.
-On Windows it has a microphone button, which uses the dictation of Windows, so you can speak instead of typing. A short pause ends the order.
-The first time, Windows asks you to agree to its speech service.
 You can give orders in the window and in the terminal just as well.
 On Linux with Wayland there is no bar, so use one of those.
+
+#### Speak instead of typing
+
+Press the microphone on the bar, or the one above the message box in the window, or type `/voice on`.
+Then just talk: Reins listens until you press it again, and takes one order after the other while it works.
+What it hears shows while you speak, and a short pause ends the order.
+
+The first time, Reins needs something to hear you with.
+It tells you how large that is and downloads it only when you say so.
+**All of it runs on your computer alone: nothing you say leaves it, and nothing is recorded.**
+
+| | Download | Memory while the microphone is on | Good for |
+| --- | --- | --- | --- |
+| **Standard** | about 120 MB | about 0.5 GB | Short orders. Quick, and light enough for most computers |
+| **More accurate** | about 490 MB | about 1.2 GB | Accents and long sentences. With speakers from all over India it made 40% fewer mistakes. For short, plain orders both are about the same |
+
+You choose in Settings, under Speaking, where you can also switch between the two, delete them, and pick another microphone.
+In the terminal, `/voice` shows both, and `/voice get accurate` gets the larger one.
+With the microphone off, none of that memory is used.
+
+- It understands English, with any accent. The larger engine is the better choice for strong ones. Whole sentences in Hindi or another language do not work reliably yet.
+- **Indian names and words** such as Arijit Singh, Zomato, Varanasi or paneer are expected when your computer is set to India, and put right when they were heard slightly wrong. The switch for that is in Settings, or `/voice india on`.
+- **Names you use**, such as friends, artists and projects, can be taught in Settings, or with `/voice names Siddharth, Project Falcon`.
+- On Windows, what your computer plays is taken out of what the microphone hears. Where that is not possible, and on Linux, begin with "Reins" while something plays: "Reins, pause the video".
+- You can answer its questions with yes or no. For something risky it wants you to type the yes or press the button.
+- The microphone goes off by itself when nobody has spoken for ten minutes.
+- If the bar says that there is no sound from your microphone, your computer probably uses another one than you think. Choose the right one in Settings.
 
 **Reinsfall can be dangerous.**
 It acts by itself, it makes mistakes, and some of what it does cannot be undone.
