@@ -20,12 +20,6 @@ Nothing else has to be installed first, and no administrator rights are needed.
 irm https://cdn.jsdelivr.net/gh/toakshh/reins@main/install.ps1 | iex
 ```
 
-Or with [npm](https://www.npmjs.com/package/reins-windows-x64), when you have Node.js. It installs the same Reins:
-
-```powershell
-npx reins-windows-x64
-```
-
 **Mac** with macOS 13.5 or newer, Apple silicon or Intel.
 The newest version is out for Windows and Linux first, and until it is out for the Mac you get 0.2.1 there.
 Open Terminal and run:
@@ -391,6 +385,9 @@ Clicks send out ripples, and what it types or presses shows at the lower edge.
 The Reinsfall button in the window does the same.
 You can also just ask in the chat, and the head agent uses Reinsfall for the parts that need it.
 
+On a web page it sees everything, not only the part on your screen.
+Ask for the contact form, a certain article or the part about refunds, and it finds it, scrolls there by itself, and uses it.
+
 Work on the screen hides Reins behind your apps.
 When it has an answer or a question for you, Reins comes to the front by itself.
 `/reinsfall front off`, or the switch behind the Reinsfall button, turns that off.
@@ -416,6 +413,7 @@ fill in this form with my details
 ```
 
 - Plain orders happen the moment you give them, and no AI is needed for them: scrolling, tabs, the volume, music and videos, going back, opening, closing and switching between apps, copy, paste and undo.
+- You never have to scroll for it. "Fill in the contact form" works from the top of a page, and "show me the reviews" takes you there.
 - For everything else one agent stays with you and remembers what you said before. You can correct it in the middle of its work.
 - "Stop", or Esc twice, stops what it is doing. It goes on listening.
 - Before it sends, buys, publishes or deletes something, it still asks. Say yes or no, like everything else.
